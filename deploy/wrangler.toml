@@ -1,0 +1,19 @@
+name = "citeready"
+main = "../src/worker.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "../public"
+binding = "ASSETS"
+
+[vars]
+SUPPORT_EMAIL = "support@citeready.dev"
+PRO_CHECKOUT_URL = "#pricing"
+AGENCY_CHECKOUT_URL = "#pricing"
+LOCAL_OPERATOR_MODE = "false"
+
+# Set secrets via Cloudflare Wrangler CLI (never commit real secrets to git):
+# npx wrangler secret put LICENSE_SECRET
+# npx wrangler secret put CREEM_WEBHOOK_SECRET
+# npx wrangler secret put DODO_WEBHOOK_SECRET
+# npx wrangler secret put WAFFO_WEBHOOK_SECRET

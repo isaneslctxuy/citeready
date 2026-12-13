@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CiteReady — AI Search Readiness (GEO/AEO) Auditor & Instant Fix Kit</title>
+  <meta name="description" content="Audit your website across 26 deterministic AI search checks (ChatGPT Search, Perplexity, Claude, Google AI Overviews) and auto-generate ready-to-deploy llms.txt, robots.txt, and JSON-LD fixes." />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "CiteReady",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "description": "26-point AI Search Readiness (GEO/AEO) auditor and instant fix kit generator for websites, SaaS, and e-commerce stores.",
+    "offers": [
+      { "@type": "Offer", "name": "Free Audit", "price": "0", "priceCurrency": "USD" },
+      { "@type": "Offer", "name": "Pro Fix Kit", "price": "19", "priceCurrency": "USD" },
+      { "@type": "Offer", "name": "Agency Pack", "price": "49", "priceCurrency": "USD" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="logo" href="/">
+        <span class="logo-mark">CR</span>
+        <span>CiteReady</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#auditor" class="hide-mobile" data-i18n="navAudit">Free Audit</a>
+        <a href="#pricing" data-i18n="navPricing">Pricing</a>
+        <a href="#faq" class="hide-mobile" data-i18n="navFaq">FAQ</a>
+        <button id="langToggle" class="lang-btn" type="button">中文 / EN</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="auditor">
+      <div class="container">
+        <div class="eyebrow" data-i18n="eyebrow">26-Point Deterministic GEO &amp; AEO Engine · Zero Sign-Up Required</div>
+        <h1 data-i18n="heroTitle">Is your website invisible to ChatGPT, Perplexity &amp; Claude?</h1>
+        <p class="lead" data-i18n="heroLead">Run an instant 26-point technical AI Search Readiness audit in 5 seconds. Get your score free, or unlock a ready-to-deploy Fix Kit (<code>llms.txt</code>, <code>robots.txt</code>, <code>JSON-LD</code> &amp; PDF Report).</p>
+
+        <form id="auditForm" class="audit-form">
+          <input id="urlInput" type="text" placeholder="https://yourdomain.com" autocomplete="url" required />
+          <button id="auditBtn" class="btn btn-primary" type="submit" data-i18n="auditBtn">Run Free Audit</button>
+        </form>
+
+        <div class="quick-samples">
+          <span data-i18n="tryExample">Try live:</span>
+          <button type="button" class="sample-chip" data-sample="https://stripe.com">stripe.com</button>
+          <button type="button" class="sample-chip" data-sample="https://vercel.com">vercel.com</button>
+          <button type="button" class="sample-chip" data-sample="https://example.com">example.com</button>
+        </div>
+
+        <div id="statusBanner" class="status-banner"></div>
+      </div>
+    </section>
+
+    <section id="resultsSection" class="results">
+      <div class="container">
+        <div class="summary-grid">
+          <div class="card score-card">
+            <div id="scoreRing" class="score-ring" style="--pct:0">
+              <div class="score-ring-inner">
+                <div id="scoreValue" class="score-value">--</div>
+                <div id="scoreGrade" class="score-grade">--</div>
+              </div>
+            </div>
+            <div id="siteMetaUrl" class="site-meta-url"></div>
+          </div>
+
+          <div class="card">
+            <h2 style="margin:0 0 14px;font-size:18px" data-i18n="pillarBreakdown">4-Pillar AI Visibility Breakdown</h2>
+            <div id="pillarsGrid" class="pillars-grid"></div>
+            <div class="badge-snippet-box">
+              <div id="badgePreview"></div>
+              <button id="copyBadgeBtn" class="btn btn-secondary" type="button" data-i18n="copyBadge">Copy Score Badge</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="fixkit-panel">
+          <div class="fixkit-top">
+            <div>
+              <h3 data-i18n="fixKitTitle">Instant Auto-Fix Kit (Ready to Deploy)</h3>
+              <p data-i18n="fixKitDesc">Tailored directly from your live site: <code>llms.txt</code>, AI-safe <code>robots.txt</code>, validated <code>schema.jsonld</code>, <code>GEO_FIX_PLAN.md</code>, and print-ready White-Label PDF Report.</p>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <a id="buyProBtn" href="#pricing" class="btn btn-primary" data-i18n="unlockProBtn">Unlock Full Kit — $19 One-Time</a>
+              <button id="downloadZipBtn" type="button" class="btn btn-secondary" style="display:none" data-i18n="downloadZipBtn">Download Fix Kit (.zip)</button>
+              <button id="openReportBtn" type="button" class="btn btn-secondary" style="display:none" data-i18n="openReportBtn">Open PDF Report</button>
+            </div>
+          </div>
+
+          <div class="license-bar">
+            <input id="licenseInput" type="text" placeholder="Have a Pro / Agency license key? Paste CITEREADY-PRO-... here" />
+            <button id="verifyKeyBtn" type="button" class="btn btn-secondary" data-i18n="activateKeyBtn">Activate Key</button>
+            <span id="licenseStatus" style="font-size:13px;color:#94a3b8"></span>
+          </div>
+
+          <div class="preview-box">
+            <div class="preview-tabs">
+              <button type="button" class="preview-tab active" data-tab="llms">llms.txt</button>
+              <button type="button" class="preview-tab" data-tab="robots">robots.txt</button>
+              <button type="button" class="preview-tab" data-tab="schema">schema.jsonld</button>
+              <button type="button" class="preview-tab" data-tab="plan">GEO_FIX_PLAN.md</button>
+            </div>
+            <pre id="previewCode" class="preview-code"></pre>
+          </div>
+        </div>
+
+        <h2 class="section-title" data-i18n="crawlerMatrixTitle">12-Bot AI Crawler Access Matrix</h2>
+        <div id="crawlerGrid" class="crawler-grid"></div>
+
+        <h2 class="section-title" data-i18n="fullChecklistTitle">Complete 26-Point Diagnostic Checklist</h2>
+        <div id="checkList" class="check-list"></div>
+      </div>
+    </section>
+
+    <section class="section" id="pricing">
+      <div class="container">
+        <div class="section-header">
+          <h2 data-i18n="pricingTitle">Simple One-Time Pricing. Zero Subscriptions.</h2>
+          <p data-i18n="pricingSub">Pay once, deploy forever. No recurring SaaS tax. Global VAT/GST handled automatically at checkout.</p>
+        </div>
+
+        <div class="pricing-grid">
+          <div class="price-card">
+            <strong data-i18n="planFreeName">Free Instant Audit</strong>
+            <div class="price-amount">$0</div>
+            <div class="price-sub" data-i18n="planFreeSub">Forever free · No account required</div>
+            <ul class="price-list">
+              <li data-i18n="planFree1">Full 26-point AI Search Readiness score</li>
+              <li data-i18n="planFree2">12 AI crawler access diagnostics</li>
+              <li data-i18n="planFree3">Actionable fix hints for every check</li>
+              <li data-i18n="planFree4">Embeddable SVG AI-Ready score badge</li>
+            </ul>
+            <a href="#auditor" class="btn btn-secondary" data-i18n="planFreeCta">Start Free Audit</a>
+          </div>
+
+          <div class="price-card featured">
+            <span class="price-badge" data-i18n="mostPopular">Most Popular</span>
+            <strong data-i18n="planProName">Pro Fix Kit</strong>
+            <div class="price-amount">$19</div>
+            <div class="price-sub" data-i18n="planProSub">One-time payment · Instant license key</div>
+            <ul class="price-list">
+              <li data-i18n="planPro1">Everything in Free Audit</li>
+              <li data-i18n="planPro2">Auto-generated tailored llms.txt &amp; robots.txt</li>
+              <li data-i18n="planPro3">Validated Schema.org JSON-LD @graph snippet</li>
+              <li data-i18n="planPro4">Prioritized GEO_FIX_PLAN.md for Cursor / AI IDEs</li>
+              <li data-i18n="planPro5">Print-ready Bilingual Executive PDF Report</li>
+            </ul>
+            <a id="checkoutProLink" href="#auditor" class="btn btn-primary" data-i18n="planProCta">Get Pro Fix Kit ($19)</a>
+          </div>
+
+          <div class="price-card">
+            <strong data-i18n="planAgencyName">Agency &amp; CLI Pack</strong>
+            <div class="price-amount">$49</div>
+            <div class="price-sub" data-i18n="planAgencySub">One-time payment · Unlimited client audits</div>
+            <ul class="price-list">
+              <li data-i18n="planAgency1">Unlimited domains &amp; Fix Kit ZIP downloads</li>
+              <li data-i18n="planAgency2">White-label client-ready HTML/PDF reports</li>
+              <li data-i18n="planAgency3">Local Node CLI tool for batch client delivery</li>
+              <li data-i18n="planAgency4">Commercial rights for agency/freelance audits</li>
+            </ul>
+            <a id="checkoutAgencyLink" href="#auditor" class="btn btn-dark" data-i18n="planAgencyCta">Get Agency Pack ($49)</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-header">
+          <h2 data-i18n="faqTitle">Frequently Asked Questions</h2>
+        </div>
+        <div class="faq-grid">
+          <div class="faq-item">
+            <h3 data-i18n="faq1Q">What is GEO / AEO (AI Search Readiness)?</h3>
+            <p data-i18n="faq1A">Generative Engine Optimization ensures ChatGPT Search, Perplexity, Claude, and Google AI Overviews can crawl, parse, verify, and accurately cite your website without hitting crawler blocks, empty JS shells, or missing schema.</p>
+          </div>
+          <div class="faq-item">
+            <h3 data-i18n="faq2Q">Does CiteReady modify my website automatically?</h3>
+            <p data-i18n="faq2A">No. CiteReady only inspects publicly accessible pages (like a standard search crawler) and generates clean files you review and upload yourself. You stay 100% in control of your site.</p>
+          </div>
+          <div class="faq-item">
+            <h3 data-i18n="faq3Q">How are payments and taxes handled?</h3>
+            <p data-i18n="faq3A">All international orders are processed by our Merchant of Record payment partner, which calculates and remits global VAT/GST/Sales Tax automatically and issues compliant receipts.</p>
+          </div>
+          <div class="faq-item">
+            <h3 data-i18n="faq4Q">What is your refund policy?</h3>
+            <p data-i18n="faq4A">If the Fix Kit fails to generate usable files for your valid public website or does not meet expectations, email our support address within 14 days for a prompt refund. See our Refund Policy for details.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong>CiteReady</strong> · <span data-i18n="footerTagline">Deterministic AI Search Readiness Auditor</span><br />
+        <span>Support: <a id="supportEmailLink" href="mailto:support@citeready.dev">support@citeready.dev</a></span>
+      </div>
+      <div class="footer-links">
+        <a href="/privacy" data-i18n="linkPrivacy">Privacy Policy</a>
+        <a href="/terms" data-i18n="linkTerms">Terms of Service</a>
+        <a href="/refund" data-i18n="linkRefund">Refund Policy</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "citeready",
+  "version": "1.0.0",
+  "description": "Zero-cost AI Search Readiness (GEO/AEO) 26-Point Auditor & Instant Fix Kit Generator",
+  "type": "module",
+  "main": "src/server.js",
+  "bin": {
+    "citeready": "./cli/audit-cli.js"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/*.test.js",
+    "audit": "node cli/audit-cli.js",
+    "keygen": "node cli/keygen.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}
