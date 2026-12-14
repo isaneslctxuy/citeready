@@ -96,6 +96,7 @@ export async function verifyLicenseKey(key, secret) {
     const parsed = JSON.parse(fromBase64Url(encodedPayload));
     return {
       valid: true,
+      provider: 'hmac',
       tier: tier.toLowerCase(),
       email: parsed.e || '',
       orderId: parsed.o || '',
@@ -105,3 +106,88 @@ export async function verifyLicenseKey(key, secret) {
     return { valid: false, reason: 'Corrupted payload' };
   }
 }
+
+/**
+ * Validate or activate a native Creem.io License Key via Creem's official API.
+ * Supports both production (`creem_...`) and test (`creem_test_...`) API keys.
+ */
+export async function verifyCreemLicense(key, { creemApiKey, instanceId = '', fetchImpl = globalThis.fetch } = {}) {
+  const trimmedKey = String(key || '').trim();
+  if (!trimmedKey || !creemApiKey) {
+    return { valid: false, reason: 'Creem license verification is not configured' };
+  }
+
+  const baseUrl = creemApiKey.startsWith('creem_test_')
+    ? 'https://test-api.creem.io'
+    : 'https://api.creem.io';
+
+  const headers = {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+    'x-api-key': creemApiKey,
+  };
+
+  try {
+    // 1. If we already have an instanceId, validate against Creem
+    if (instanceId) {
+      const res = await fetchImpl(`${baseUrl}/v1/licenses/validate`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ key: trimmedKey, instance_id: instanceId }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.status === 'active') {
+          return { valid: true, provider: 'creem', tier: 'pro', instanceId };
+        }
+        return { valid: false, reason: `License status: ${data?.status || 'inactive'}` };
+      }
+      if (res.status === 410) {
+        return { valid: false, reason: 'License key has been revoked or expired' };
+      }
+    }
+
+    // 2. First-time activation on this browser
+    const actRes = await fetchImpl(`${baseUrl}/v1/licenses/activate`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ key: trimmedKey, instance_name: 'citeready-web' }),
+    });
+    if (!actRes.ok) {
+      return { valid: false, reason: `Creem key rejected (HTTP ${actRes.status})` };
+    }
+    const actData = await actRes.json();
+    if (actData?.status !== 'active') {
+      return { valid: false, reason: `License status: ${actData?.status || 'inactive'}` };
+    }
+    const resolvedInstance = Array.isArray(actData.instance)
+      ? actData.instance[actData.instance.length - 1]?.id || ''
+      : actData.instance?.id || '';
+
+    return {
+      valid: true,
+      provider: 'creem',
+      tier: 'pro',
+      instanceId: resolvedInstance || instanceId,
+    };
+  } catch (err) {
+    return { valid: false, reason: `Creem verification error: ${err?.message || err}` };
+  }
+}
+
+/**
+ * Unified verifier: checks local HMAC keys (`CITEREADY-...`) first, then Creem native License Keys.
+ */
+export async function verifyAnyLicense(key, { secret, creemApiKey = '', instanceId = '', fetchImpl = globalThis.fetch } = {}) {
+  const trimmed = String(key || '').trim();
+  if (!trimmed) return { valid: false, reason: 'Missing license key' };
+
+  if (trimmed.startsWith('CITEREADY-')) {
+    return verifyLicenseKey(trimmed, secret);
+  }
+  if (creemApiKey) {
+    return verifyCreemLicense(trimmed, { creemApiKey, instanceId, fetchImpl });
+  }
+  return { valid: false, reason: 'Invalid license key' };
+}
+

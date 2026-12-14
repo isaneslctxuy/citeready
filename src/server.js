@@ -18,7 +18,7 @@ import {
   generateSchemaJsonLd,
 } from './engine/fixGenerator.js';
 import { buildZip } from './engine/zipBuilder.js';
-import { verifyLicenseKey } from './payments/license.js';
+import { verifyAnyLicense } from './payments/license.js';
 import { processMorWebhook } from './payments/webhooks.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -91,6 +91,7 @@ export function createCiteReadyServer(overrides = {}) {
     overrides.licenseSecret ||
     process.env.LICENSE_SECRET ||
     'citeready-dev-secret-change-me-in-prod-2026';
+  const creemApiKey = overrides.creemApiKey ?? process.env.CREEM_API_KEY ?? '';
   const localOperatorMode =
     overrides.localOperatorMode ?? process.env.LOCAL_OPERATOR_MODE === 'true';
   const proCheckoutUrl = overrides.proCheckoutUrl || process.env.PRO_CHECKOUT_URL || '#pricing';
@@ -102,7 +103,8 @@ export function createCiteReadyServer(overrides = {}) {
   async function isAuthorizedPro(req) {
     if (localOperatorMode) return { valid: true, tier: 'agency', mode: 'local_operator' };
     const key = String(req.headers['x-license-key'] || '');
-    return verifyLicenseKey(key, licenseSecret);
+    const instanceId = String(req.headers['x-license-instance'] || '');
+    return verifyAnyLicense(key, { secret: licenseSecret, creemApiKey, instanceId, fetchImpl });
   }
 
   return http.createServer(async (req, res) => {
@@ -155,11 +157,16 @@ export function createCiteReadyServer(overrides = {}) {
         return sendJson(res, 200, { audit, previews });
       }
 
-      // License key verification
+      // License key verification (local HMAC + Creem native License Keys)
       if (req.method === 'POST' && pathname === '/api/license/verify') {
         const raw = await readBody(req);
         const body = JSON.parse(raw || '{}');
-        const result = await verifyLicenseKey(body.key, licenseSecret);
+        const result = await verifyAnyLicense(body.key, {
+          secret: licenseSecret,
+          creemApiKey,
+          instanceId: body.instanceId || '',
+          fetchImpl,
+        });
         return sendJson(res, 200, result);
       }
 

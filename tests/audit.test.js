@@ -7,7 +7,7 @@ import { evaluateAllAiCrawlers } from '../src/engine/robotsParser.js';
 import { runGeoAudit } from '../src/engine/auditor.js';
 import { buildFixKitFiles } from '../src/engine/fixGenerator.js';
 import { buildZip } from '../src/engine/zipBuilder.js';
-import { issueLicenseKey, verifyLicenseKey } from '../src/payments/license.js';
+import { issueLicenseKey, verifyLicenseKey, verifyAnyLicense } from '../src/payments/license.js';
 import { processMorWebhook } from '../src/payments/webhooks.js';
 import { createCiteReadyServer } from '../src/server.js';
 
@@ -193,6 +193,52 @@ test('Stateless HMAC license keys verify cleanly and reject tampering', async ()
   const tampered = key.slice(0, -1) + (key.endsWith('0') ? '1' : '0');
   const invalid = await verifyLicenseKey(tampered, secret);
   assert.equal(invalid.valid, false);
+});
+
+test('Creem native License Key activates, validates, and rejects revoked keys', async () => {
+  const mockCreemFetch = async (url, init) => {
+    const body = JSON.parse(init.body);
+    assert.equal(init.headers['x-api-key'], 'creem_live_demo');
+    if (String(url).endsWith('/v1/licenses/activate') && body.key === 'CREEM-ABC-123') {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ status: 'active', instance: [{ id: 'inst_001', status: 'active' }] }),
+      };
+    }
+    if (String(url).endsWith('/v1/licenses/validate') && body.key === 'CREEM-ABC-123' && body.instance_id === 'inst_001') {
+      return { ok: true, status: 200, json: async () => ({ status: 'active' }) };
+    }
+    if (body.key === 'CREEM-REVOKED') {
+      return { ok: false, status: 410, json: async () => ({ status: 'disabled' }) };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+
+  const act = await verifyAnyLicense('CREEM-ABC-123', {
+    secret: 'test-secret-32-characters-minimum',
+    creemApiKey: 'creem_live_demo',
+    fetchImpl: mockCreemFetch,
+  });
+  assert.equal(act.valid, true);
+  assert.equal(act.provider, 'creem');
+  assert.equal(act.instanceId, 'inst_001');
+
+  const val = await verifyAnyLicense('CREEM-ABC-123', {
+    secret: 'test-secret-32-characters-minimum',
+    creemApiKey: 'creem_live_demo',
+    instanceId: 'inst_001',
+    fetchImpl: mockCreemFetch,
+  });
+  assert.equal(val.valid, true);
+
+  const revoked = await verifyAnyLicense('CREEM-REVOKED', {
+    secret: 'test-secret-32-characters-minimum',
+    creemApiKey: 'creem_live_demo',
+    instanceId: 'inst_999',
+    fetchImpl: mockCreemFetch,
+  });
+  assert.equal(revoked.valid, false);
 });
 
 test('MoR webhook adapter validates signatures and issues license keys', async () => {

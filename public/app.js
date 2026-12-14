@@ -145,6 +145,7 @@
   let lastPreviews = null;
   let activeTab = 'llms';
   let licenseKey = localStorage.getItem('citeready_license') || '';
+  let licenseInstanceId = localStorage.getItem('citeready_instance_id') || '';
   let licenseUnlocked = false;
   let publicConfig = { proCheckoutUrl: '#pricing', agencyCheckoutUrl: '#pricing', supportEmail: 'support@citeready.dev' };
 
@@ -172,9 +173,19 @@
       if (publicConfig.proCheckoutUrl) {
         $('checkoutProLink').href = publicConfig.proCheckoutUrl;
         $('buyProBtn').href = publicConfig.proCheckoutUrl;
+        if (publicConfig.proCheckoutUrl.startsWith('http')) {
+          $('checkoutProLink').target = '_blank';
+          $('checkoutProLink').rel = 'noopener noreferrer';
+          $('buyProBtn').target = '_blank';
+          $('buyProBtn').rel = 'noopener noreferrer';
+        }
       }
       if (publicConfig.agencyCheckoutUrl) {
         $('checkoutAgencyLink').href = publicConfig.agencyCheckoutUrl;
+        if (publicConfig.agencyCheckoutUrl.startsWith('http')) {
+          $('checkoutAgencyLink').target = '_blank';
+          $('checkoutAgencyLink').rel = 'noopener noreferrer';
+        }
       }
       if (publicConfig.supportEmail) {
         $('supportEmailLink').href = `mailto:${publicConfig.supportEmail}`;
@@ -319,13 +330,15 @@
       const res = await fetch('/api/license/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key }),
+        body: JSON.stringify({ key, instanceId: key === licenseKey ? licenseInstanceId : '' }),
       });
       const data = await res.json();
       if (data.valid) {
         licenseKey = key;
+        licenseInstanceId = data.instanceId || licenseInstanceId || '';
         licenseUnlocked = true;
         localStorage.setItem('citeready_license', key);
+        if (licenseInstanceId) localStorage.setItem('citeready_instance_id', licenseInstanceId);
         updateUnlockUI();
       } else {
         licenseUnlocked = false;
@@ -379,6 +392,7 @@
       headers: {
         'Content-Type': 'application/json',
         'X-License-Key': licenseKey,
+        'X-License-Instance': licenseInstanceId,
       },
       body: JSON.stringify({ url: lastAudit.meta.finalUrl, lang }),
     });
@@ -402,6 +416,7 @@
       headers: {
         'Content-Type': 'application/json',
         'X-License-Key': licenseKey,
+        'X-License-Instance': licenseInstanceId,
       },
       body: JSON.stringify({ url: lastAudit.meta.finalUrl, lang }),
     });
