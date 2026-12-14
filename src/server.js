@@ -239,6 +239,11 @@ export function createCiteReadyServer(overrides = {}) {
         try {
           const data = await fs.readFile(resolved);
           const ext = path.extname(resolved);
+          if (ext === '.html' && supportEmail && supportEmail !== 'support@citeready.dev') {
+            const htmlText = data.toString('utf8').replaceAll('support@citeready.dev', supportEmail);
+            res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] });
+            return res.end(htmlText);
+          }
           res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
           return res.end(data);
         } catch {
