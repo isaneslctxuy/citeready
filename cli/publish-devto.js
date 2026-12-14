@@ -29,7 +29,7 @@ function parseFrontmatter(md) {
 
 async function main() {
   const args = process.argv.slice(2);
-  let fileArg = 'docs/devto_article_en.md';
+  let fileArg = 'cli/devto_article_en.md';
   let publish = false;
 
   for (let i = 0; i < args.length; i++) {
