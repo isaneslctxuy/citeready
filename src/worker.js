@@ -13,13 +13,20 @@ import {
   generateSchemaJsonLd,
 } from './engine/fixGenerator.js';
 import { buildZip } from './engine/zipBuilder.js';
-import { verifyLicenseKey } from './payments/license.js';
+import { verifyAnyLicense, verifyLicenseKey } from './payments/license.js';
 import { processMorWebhook } from './payments/webhooks.js';
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, X-License-Key, X-License-Instance',
+  'Access-Control-Max-Age': '86400',
+};
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS_HEADERS },
   });
 }
 
@@ -37,6 +44,10 @@ export default {
       const url = new URL(request.url);
       const pathname = url.pathname;
       const licenseSecret = env.LICENSE_SECRET || 'citeready-dev-secret-change-me-in-prod-2026';
+
+      if (request.method === 'OPTIONS' && pathname.startsWith('/api/')) {
+        return new Response(null, { status: 204, headers: CORS_HEADERS });
+      }
 
       if (request.method === 'GET' && pathname === '/api/health') {
         return json({ ok: true, runtime: 'cloudflare-workers', version: '1.0.0' });
@@ -74,7 +85,13 @@ export default {
 
       if (request.method === 'POST' && pathname === '/api/license/verify') {
         const body = await request.json();
-        return json(await verifyLicenseKey(body.key, licenseSecret));
+        const result = await verifyAnyLicense(body.key, {
+          secret: licenseSecret,
+          creemApiKey: env.CREEM_API_KEY || '',
+          instanceId: body.instanceId || '',
+          instanceName: body.instanceName || body.product || 'crismon-app',
+        });
+        return json(result.valid ? result : { ...result, error: result.reason || 'Invalid license key' });
       }
 
       if (request.method === 'POST' && (pathname === '/api/fix-kit' || pathname === '/api/report')) {
