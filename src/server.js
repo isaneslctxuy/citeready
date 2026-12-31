@@ -74,11 +74,19 @@ async function readBody(req, maxBytes = 64_000) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-function sendJson(res, status, data) {
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, X-License-Key, X-License-Instance',
+  'Access-Control-Max-Age': '86400',
+};
+
+function sendJson(res, status, data, withCors = true) {
   const body = JSON.stringify(data);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...(withCors ? CORS_HEADERS : {}),
   });
   res.end(body);
 }
@@ -114,6 +122,12 @@ export function createCiteReadyServer(overrides = {}) {
       const clientIp = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown')
         .split(',')[0]
         .trim();
+
+      // CORS preflight for all cross-origin web apps, Figma iframes (Origin: null), and extensions
+      if (req.method === 'OPTIONS' && pathname.startsWith('/api/')) {
+        res.writeHead(204, CORS_HEADERS);
+        return res.end();
+      }
 
       // Health & public config
       if (req.method === 'GET' && pathname === '/api/health') {
@@ -165,9 +179,10 @@ export function createCiteReadyServer(overrides = {}) {
           secret: licenseSecret,
           creemApiKey,
           instanceId: body.instanceId || '',
+          instanceName: body.instanceName || body.product || 'crismon-app',
           fetchImpl,
         });
-        return sendJson(res, 200, result);
+        return sendJson(res, 200, result.valid ? result : { ...result, error: result.reason || 'Invalid license key' });
       }
 
       // Paid Fix Kit ZIP export
@@ -237,6 +252,7 @@ export function createCiteReadyServer(overrides = {}) {
           '/privacy': 'privacy.html',
           '/terms': 'terms.html',
           '/refund': 'refund.html',
+          '/sheetinvoice': 'sheetinvoice.html',
         };
         const relFile = cleanMap[pathname] || pathname.replace(/^\/+/, '');
         const resolved = path.resolve(PUBLIC_DIR, relFile);
