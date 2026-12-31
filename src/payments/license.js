@@ -111,7 +111,7 @@ export async function verifyLicenseKey(key, secret) {
  * Validate or activate a native Creem.io License Key via Creem's official API.
  * Supports both production (`creem_...`) and test (`creem_test_...`) API keys.
  */
-export async function verifyCreemLicense(key, { creemApiKey, instanceId = '', fetchImpl = globalThis.fetch } = {}) {
+export async function verifyCreemLicense(key, { creemApiKey, instanceId = '', instanceName = 'crismon-app', fetchImpl = globalThis.fetch } = {}) {
   const trimmedKey = String(key || '').trim();
   if (!trimmedKey || !creemApiKey) {
     return { valid: false, reason: 'Creem license verification is not configured' };
@@ -147,11 +147,11 @@ export async function verifyCreemLicense(key, { creemApiKey, instanceId = '', fe
       }
     }
 
-    // 2. First-time activation on this browser
+    // 2. First-time activation on this browser/app
     const actRes = await fetchImpl(`${baseUrl}/v1/licenses/activate`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ key: trimmedKey, instance_name: 'citeready-web' }),
+      body: JSON.stringify({ key: trimmedKey, instance_name: String(instanceName || 'crismon-app').slice(0, 64) }),
     });
     if (!actRes.ok) {
       return { valid: false, reason: `Creem key rejected (HTTP ${actRes.status})` };
@@ -178,7 +178,7 @@ export async function verifyCreemLicense(key, { creemApiKey, instanceId = '', fe
 /**
  * Unified verifier: checks local HMAC keys (`CITEREADY-...`) first, then Creem native License Keys.
  */
-export async function verifyAnyLicense(key, { secret, creemApiKey = '', instanceId = '', fetchImpl = globalThis.fetch } = {}) {
+export async function verifyAnyLicense(key, { secret, creemApiKey = '', instanceId = '', instanceName = 'crismon-app', fetchImpl = globalThis.fetch } = {}) {
   const trimmed = String(key || '').trim();
   if (!trimmed) return { valid: false, reason: 'Missing license key' };
 
@@ -186,7 +186,7 @@ export async function verifyAnyLicense(key, { secret, creemApiKey = '', instance
     return verifyLicenseKey(trimmed, secret);
   }
   if (creemApiKey) {
-    return verifyCreemLicense(trimmed, { creemApiKey, instanceId, fetchImpl });
+    return verifyCreemLicense(trimmed, { creemApiKey, instanceId, instanceName, fetchImpl });
   }
   return { valid: false, reason: 'Invalid license key' };
 }
