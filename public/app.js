@@ -330,7 +330,7 @@
       const res = await fetch('/api/license/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key, instanceId: key === licenseKey ? licenseInstanceId : '' }),
+        body: JSON.stringify({ key, product: 'citeready', instanceId: key === licenseKey ? licenseInstanceId : '' }),
       });
       const data = await res.json();
       if (data.valid) {
