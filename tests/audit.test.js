@@ -241,6 +241,73 @@ test('Creem native License Key activates, validates, and rejects revoked keys', 
   assert.equal(revoked.valid, false);
 });
 
+test('Creem product binding blocks cross-product key reuse and recognizes Agency tier', async () => {
+  const mockCreemFetch = async (url, init) => {
+    const body = JSON.parse(init.body);
+    if (body.key === 'KEY-LOCALKIT') {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          status: 'active',
+          product_id: 'prod_NtHaFNQ7f5syxuMaxmRLM',
+          instance: [{ id: 'inst_lk', status: 'active' }],
+        }),
+      };
+    }
+    if (body.key === 'KEY-CITEREADY-AGENCY') {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          status: 'active',
+          product_id: 'prod_1DqJV2JZ8DaiCRBbFVxPT8',
+          instance: [{ id: 'inst_ag', status: 'active' }],
+        }),
+      };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+
+  // $9 LocalKit key MUST unlock LocalKit
+  const okOwn = await verifyAnyLicense('KEY-LOCALKIT', {
+    secret: 'test-secret-32-characters-minimum',
+    creemApiKey: 'creem_live_demo',
+    product: 'localkit',
+    fetchImpl: mockCreemFetch,
+  });
+  assert.equal(okOwn.valid, true);
+  assert.equal(okOwn.productId, 'prod_NtHaFNQ7f5syxuMaxmRLM');
+
+  // $9 LocalKit key MUST NOT unlock $29 ArchForge or CiteReady
+  const blockedArch = await verifyAnyLicense('KEY-LOCALKIT', {
+    secret: 'test-secret-32-characters-minimum',
+    creemApiKey: 'creem_live_demo',
+    product: 'archforge',
+    fetchImpl: mockCreemFetch,
+  });
+  assert.equal(blockedArch.valid, false);
+  assert.match(blockedArch.reason, /different product/i);
+
+  const blockedUnknown = await verifyAnyLicense('KEY-LOCALKIT', {
+    secret: 'test-secret-32-characters-minimum',
+    creemApiKey: 'creem_live_demo',
+    product: 'unknown-app',
+    fetchImpl: mockCreemFetch,
+  });
+  assert.equal(blockedUnknown.valid, false);
+
+  // CiteReady Agency key unlocks CiteReady with tier === 'agency'
+  const okAgency = await verifyAnyLicense('KEY-CITEREADY-AGENCY', {
+    secret: 'test-secret-32-characters-minimum',
+    creemApiKey: 'creem_live_demo',
+    product: 'citeready',
+    fetchImpl: mockCreemFetch,
+  });
+  assert.equal(okAgency.valid, true);
+  assert.equal(okAgency.tier, 'agency');
+});
+
 test('MoR webhook adapter validates signatures and issues license keys', async () => {
   const webhookSecret = 'whsec_test_1234567890';
   const licenseSecret = 'test-production-secret-at-least-32-chars';
