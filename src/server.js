@@ -245,8 +245,8 @@ export function createCiteReadyServer(overrides = {}) {
         return sendJson(res, result.status, result);
       }
 
-      // Static routes & clean legal URLs
-      if (req.method === 'GET') {
+      // Static routes & clean legal URLs (support HEAD for Google/uptime crawlers)
+      if (req.method === 'GET' || req.method === 'HEAD') {
         const cleanMap = {
           '/': 'index.html',
           '/privacy': 'privacy.html',
@@ -264,11 +264,11 @@ export function createCiteReadyServer(overrides = {}) {
           const ext = path.extname(resolved);
           if (ext === '.html' && supportEmail && supportEmail !== 'support@citeready.dev') {
             const htmlText = data.toString('utf8').replaceAll('support@citeready.dev', supportEmail);
-            res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] });
-            return res.end(htmlText);
+            res.writeHead(200, { 'Content-Type': MIME_TYPES[ext], 'Content-Length': String(Buffer.byteLength(htmlText, 'utf8')) });
+            return res.end(req.method === 'HEAD' ? undefined : htmlText);
           }
-          res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
-          return res.end(data);
+          res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream', 'Content-Length': String(data.length) });
+          return res.end(req.method === 'HEAD' ? undefined : data);
         } catch {
           return sendJson(res, 404, { error: 'Not found' });
         }
