@@ -108,13 +108,63 @@ export async function verifyLicenseKey(key, secret) {
 }
 
 /**
+ * Authoritative mapping from client `product` slug -> allowed Creem product_id(s).
+ * Prevents a lower-priced product's key (e.g. $9 LocalKit) from unlocking a higher-priced product (e.g. $29 ArchForge).
+ */
+export const CREEM_PRODUCT_MAP = Object.freeze({
+  citeready: ['prod_2B75srRI5s2X0utT69RTrs', 'prod_1DqJV2JZ8DaiCRBbFVxPT8'],
+  plotpress: ['prod_4UiHzJjSA6nPug7ay5IAEQ'],
+  archforge: ['prod_125RqIMTZuJx3Pyv2nIy7t'],
+  aurashader: ['prod_2JkM77MZhJ52JugFOie0N6'],
+  csvflash: ['prod_38iY0u6Qnt983ZrEqkXEYF'],
+  localkit: ['prod_NtHaFNQ7f5syxuMaxmRLM'],
+  sheetinvoice: ['prod_22JwjFH0nvcv1uw4gVZr5x'],
+  promptpack: ['prod_5zEtAwjpIEyalcABVDOmKT'],
+  tubescript: ['prod_2Lo5spgrseXwuDMaIyvXka'],
+  tablesnap: ['prod_3s8ktMLIZXlJXCiJM8XGFe'],
+  chatclean: ['prod_4dcTBLkbgNFiMnqyhEleUh'],
+});
+
+const AGENCY_PRODUCT_IDS = new Set(['prod_1DqJV2JZ8DaiCRBbFVxPT8']);
+
+function resolveAllowedProductIds(product) {
+  const slug = String(product || '').trim().toLowerCase();
+  if (!slug) return null; // Legacy/unspecified caller
+  if (slug.startsWith('prod_')) return [String(product).trim()];
+  return CREEM_PRODUCT_MAP[slug] || [];
+}
+
+function checkProductMatch(creemData, allowedIds) {
+  if (!allowedIds) return { ok: true, productId: creemData?.product_id || creemData?.product?.id || '' };
+  if (allowedIds.length === 0) {
+    return { ok: false, reason: 'Unknown product identifier' };
+  }
+  const returnedId = String(creemData?.product_id || creemData?.product?.id || '').trim();
+  if (!returnedId) {
+    return { ok: false, reason: 'Unable to verify license product ownership' };
+  }
+  if (!allowedIds.includes(returnedId)) {
+    return { ok: false, reason: 'This license key belongs to a different product' };
+  }
+  return { ok: true, productId: returnedId };
+}
+
+/**
  * Validate or activate a native Creem.io License Key via Creem's official API.
  * Supports both production (`creem_...`) and test (`creem_test_...`) API keys.
  */
-export async function verifyCreemLicense(key, { creemApiKey, instanceId = '', instanceName = 'crismon-app', fetchImpl = globalThis.fetch } = {}) {
+export async function verifyCreemLicense(
+  key,
+  { creemApiKey, instanceId = '', instanceName = 'crismon-app', product = '', fetchImpl = globalThis.fetch } = {}
+) {
   const trimmedKey = String(key || '').trim();
   if (!trimmedKey || !creemApiKey) {
     return { valid: false, reason: 'Creem license verification is not configured' };
+  }
+
+  const allowedIds = resolveAllowedProductIds(product);
+  if (allowedIds && allowedIds.length === 0) {
+    return { valid: false, reason: 'Unknown product identifier' };
   }
 
   const baseUrl = creemApiKey.startsWith('creem_test_')
@@ -138,7 +188,10 @@ export async function verifyCreemLicense(key, { creemApiKey, instanceId = '', in
       if (res.ok) {
         const data = await res.json();
         if (data?.status === 'active') {
-          return { valid: true, provider: 'creem', tier: 'pro', instanceId };
+          const match = checkProductMatch(data, allowedIds);
+          if (!match.ok) return { valid: false, reason: match.reason };
+          const tier = AGENCY_PRODUCT_IDS.has(match.productId) ? 'agency' : 'pro';
+          return { valid: true, provider: 'creem', tier, productId: match.productId, instanceId };
         }
         return { valid: false, reason: `License status: ${data?.status || 'inactive'}` };
       }
@@ -160,14 +213,20 @@ export async function verifyCreemLicense(key, { creemApiKey, instanceId = '', in
     if (actData?.status !== 'active') {
       return { valid: false, reason: `License status: ${actData?.status || 'inactive'}` };
     }
+    const match = checkProductMatch(actData, allowedIds);
+    if (!match.ok) {
+      return { valid: false, reason: match.reason };
+    }
     const resolvedInstance = Array.isArray(actData.instance)
       ? actData.instance[actData.instance.length - 1]?.id || ''
       : actData.instance?.id || '';
 
+    const tier = AGENCY_PRODUCT_IDS.has(match.productId) ? 'agency' : 'pro';
     return {
       valid: true,
       provider: 'creem',
-      tier: 'pro',
+      tier,
+      productId: match.productId,
       instanceId: resolvedInstance || instanceId,
     };
   } catch (err) {
@@ -178,7 +237,10 @@ export async function verifyCreemLicense(key, { creemApiKey, instanceId = '', in
 /**
  * Unified verifier: checks local HMAC keys (`CITEREADY-...`) first, then Creem native License Keys.
  */
-export async function verifyAnyLicense(key, { secret, creemApiKey = '', instanceId = '', instanceName = 'crismon-app', fetchImpl = globalThis.fetch } = {}) {
+export async function verifyAnyLicense(
+  key,
+  { secret, creemApiKey = '', instanceId = '', instanceName = 'crismon-app', product = '', fetchImpl = globalThis.fetch } = {}
+) {
   const trimmed = String(key || '').trim();
   if (!trimmed) return { valid: false, reason: 'Missing license key' };
 
@@ -186,7 +248,7 @@ export async function verifyAnyLicense(key, { secret, creemApiKey = '', instance
     return verifyLicenseKey(trimmed, secret);
   }
   if (creemApiKey) {
-    return verifyCreemLicense(trimmed, { creemApiKey, instanceId, instanceName, fetchImpl });
+    return verifyCreemLicense(trimmed, { creemApiKey, instanceId, instanceName, product, fetchImpl });
   }
   return { valid: false, reason: 'Invalid license key' };
 }
