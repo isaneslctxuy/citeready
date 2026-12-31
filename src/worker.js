@@ -90,6 +90,7 @@ export default {
           creemApiKey: env.CREEM_API_KEY || '',
           instanceId: body.instanceId || '',
           instanceName: body.instanceName || body.product || 'crismon-app',
+          product: body.product || '',
         });
         return json(result.valid ? result : { ...result, error: result.reason || 'Invalid license key' });
       }
@@ -98,7 +99,12 @@ export default {
         const isLocal = env.LOCAL_OPERATOR_MODE === 'true';
         const auth = isLocal
           ? { valid: true }
-          : await verifyLicenseKey(request.headers.get('X-License-Key') || '', licenseSecret);
+          : await verifyAnyLicense(request.headers.get('X-License-Key') || '', {
+              secret: licenseSecret,
+              creemApiKey: env.CREEM_API_KEY || '',
+              instanceId: request.headers.get('X-License-Instance') || '',
+              product: 'citeready',
+            });
         if (!auth.valid) {
           return json({ error: 'Valid Pro or Agency license key required.' }, 402);
         }
