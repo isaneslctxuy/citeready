@@ -112,7 +112,7 @@ export function createCiteReadyServer(overrides = {}) {
     if (localOperatorMode) return { valid: true, tier: 'agency', mode: 'local_operator' };
     const key = String(req.headers['x-license-key'] || '');
     const instanceId = String(req.headers['x-license-instance'] || '');
-    return verifyAnyLicense(key, { secret: licenseSecret, creemApiKey, instanceId, fetchImpl });
+    return verifyAnyLicense(key, { secret: licenseSecret, creemApiKey, instanceId, product: 'citeready', fetchImpl });
   }
 
   return http.createServer(async (req, res) => {
@@ -171,7 +171,7 @@ export function createCiteReadyServer(overrides = {}) {
         return sendJson(res, 200, { audit, previews });
       }
 
-      // License key verification (local HMAC + Creem native License Keys)
+      // License key verification (local HMAC + Creem native License Keys with product binding)
       if (req.method === 'POST' && pathname === '/api/license/verify') {
         const raw = await readBody(req);
         const body = JSON.parse(raw || '{}');
@@ -180,6 +180,7 @@ export function createCiteReadyServer(overrides = {}) {
           creemApiKey,
           instanceId: body.instanceId || '',
           instanceName: body.instanceName || body.product || 'crismon-app',
+          product: body.product || '',
           fetchImpl,
         });
         return sendJson(res, 200, result.valid ? result : { ...result, error: result.reason || 'Invalid license key' });
