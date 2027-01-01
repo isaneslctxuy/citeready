@@ -123,6 +123,9 @@ export const CREEM_PRODUCT_MAP = Object.freeze({
   tubescript: ['prod_2Lo5spgrseXwuDMaIyvXka'],
   tablesnap: ['prod_3s8ktMLIZXlJXCiJM8XGFe'],
   chatclean: ['prod_4dcTBLkbgNFiMnqyhEleUh'],
+  inkpulse: ['prod_7mVLGMjv2BEuP2lBUdcS1G'],
+  inktape: ['prod_3p92vDVMt5RP7h0wMFuADT'],
+  scrollread: ['prod_1S1ychIhkXkXJ7JVIrahuX'],
 });
 
 const AGENCY_PRODUCT_IDS = new Set(['prod_1DqJV2JZ8DaiCRBbFVxPT8']);
