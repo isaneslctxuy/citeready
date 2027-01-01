@@ -22,10 +22,22 @@
     <p>Paid orders (Pro Fix Kit and Agency Pack) are processed exclusively by our authorized Merchant of Record (MoR) payment processor (such as Creem, Dodo Payments, or Waffo Pancake). CiteReady never sees, processes, or stores your credit card number or banking details. We only receive your order confirmation email and transaction status to issue your software license key.</p>
     <h2>3. Data Retention &amp; Local Storage</h2>
     <p>Audit results are computed transiently in memory and are not sold or shared with third-party data brokers. Your browser's <code>localStorage</code> stores only your UI language preference and optional activated license key.</p>
-    <h2>4. Security &amp; Abuse Prevention</h2>
+    <h2>4. Google Workspace APIs &amp; Limited Use Disclosure (SheetInvoice)</h2>
+    <p>For our Google Sheets™ add-on <strong>SheetInvoice</strong>, all spreadsheet reading and PDF invoice creation occur directly inside your own Google Workspace™ account using only minimal scopes (<code>spreadsheets.currentonly</code>, <code>drive.file</code>, <code>script.container.ui</code>, and <code>script.external_request</code>). We do not store, transfer, sell, or train AI/ML models on your Google Sheets™ or Google Drive™ data.</p>
+    <p><strong>Affirmative Limited Use Statement:</strong> The use of raw or derived user data received from Workspace APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+    <h2>5. Data Protection Mechanisms for Sensitive Data</h2>
+    <p>We protect all sensitive user data and Google Workspace™ data through the following technical and organizational security mechanisms:</p>
+    <ul>
+      <li><strong>Encryption in Transit:</strong> All network communications (including optional Pro license key verification via <code>script.external_request</code>) are encrypted end-to-end using HTTPS / TLS 1.2+ enforced by Caddy automatic TLS.</li>
+      <li><strong>Zero External Persistence &amp; Encryption at Rest:</strong> SheetInvoice operates with a zero-database, in-account architecture. Your spreadsheet rows, customer billing details, and generated PDF invoices never leave your Google Workspace™ environment and remain protected by Google's native AES-256 encryption at rest and your own Google Drive™ access controls.</li>
+      <li><strong>Strict Scope Isolation &amp; Least Privilege:</strong> Access is strictly limited to the active spreadsheet (<code>spreadsheets.currentonly</code>) and only the PDF files created by SheetInvoice itself (<code>drive.file</code>). External HTTPS calls transmit solely the user-entered Creem license key string and product slug—never spreadsheet contents, emails, or Drive files.</li>
+      <li><strong>Access Controls &amp; No Human Access:</strong> No developer, employee, or third party can view, query, or export your Google Sheets™ or Google Drive™ contents. We do not use Google user data for advertising, analytics profiling, or AI/ML model training.</li>
+      <li><strong>Data Deletion &amp; Revocation:</strong> Because no Google user data is stored on our servers, uninstalling the add-on or revoking access at <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">Google Account Security Permissions</a> immediately terminates all access. Local add-on preferences stored in Google Apps Script <code>UserProperties</code> can be cleared at any time, or you may email <a href="mailto:support@citeready.dev">support@citeready.dev</a> for assistance.</li>
+    </ul>
+    <h2>6. Security &amp; Abuse Prevention</h2>
     <p>We log transient request IP addresses solely for rate-limiting and abuse prevention (blocking SSRF or automated scraping abuse) and purge operational logs regularly.</p>
-    <h2>5. Contact</h2>
-    <p>For privacy inquiries or data deletion requests, contact <a href="mailto:support@citeready.dev">support@citeready.dev</a> (replace with your live domain support address prior to production launch).</p>
+    <h2>7. Contact</h2>
+    <p>For privacy inquiries or data deletion requests, contact <a href="mailto:support@citeready.dev">support@citeready.dev</a>.</p>
   </main>
 </body>
 </html>
